@@ -6,15 +6,13 @@ readTime: 7
 coverImage: "/blog/images/firestore-query-matching.jpg"
 ---
 
-# The Story Behind Firestore's Query Matcher
-
 A paper just came out that I'm really excited about: [**The Live Database: Firestore's Scalable and Consistent Realtime Queries**](https://www.vldb.org/pvldb/vol19/p4130-jacobsson.pdf) at VLDB 2026. 
 
 The Firestore team did a great job presenting what is known internally as the **Firestore Watch** system. It was one of the most interesting parts of a system that I got to work on in all my time at Google. I have fond memories from working on that system.
 
 The part I worked on the most is described in **Section 4.3: QueryMatcher**, which is the query matching engine. That was probably my biggest contribution to Firestore Watch, and I worked on it alongside [Jonny Dimond](https://x.com/jonnydimond).
 
-Here’s the backstory of how that system came to be.
+Here’s the backstory of how that subsystem came to be.
 
 ---
 
@@ -96,7 +94,7 @@ From there, the rest of the processing pipeline takes over. Emit the notificatio
 
 This detail is left out in the paper, but `IN` and `OR` queries are supported naturally with a minor extension.
  
-For `IN` and `OR` queries we compute the **[Disjunctive Normal Form (DNF)](https://en.wikipedia.org/wiki/Disjunctive_normal_form)** of the query. That breaks the query down into its individual disjunctive clauses, where each branch corresponds cleanly to an index scan.
+For `IN` and `OR` queries we compute the **[Disjunctive Normal Form (DNF)](https://en.wikipedia.org/wiki/Disjunctive_normal_form)** of the query. That breaks the query down into its individual disjunctive clauses, where each branch corresponds cleanly to an index scan. In practice, this mostly means applying [DeMorgan's Law](https://en.wikipedia.org/wiki/De_Morgan's_laws) until all the `OR` clauses are at the top of the `WHERE` expression.
 
 We then take each individual disjunction and insert it into the appropriate interval tree for its corresponding index definition. When an incoming document mutation arrives, if it touches *any* of those registered intervals across the trees, we know the query has been matched, and we update the query accordingly.
 
@@ -108,7 +106,7 @@ We built this primitive, and rolled it out in what we called "shadow mode", wher
 
 It ended up rolling out just in time, we were just starting to see a big ramp-up in scale and higher adoption rates of the realtime queries.
 
-It very rapidly reduced latency and increased throughput across the read side of the Watch system. My recolection is that we saw greater than a 10x improvement for latency and throughput. I don't remember the exact numbers at this point, but I remember looking at the perfy submission charts and thinking they looked too wild to be real.
+It very rapidly reduced latency and increased throughput across the read side of the Watch system. My recolection is that we saw greater than a 10x improvement for latency and throughput. I don't remember the exact numbers at this point, but I remember looking at the monitoring charts and thinking they looked too wild to be real.
 
 That work earned me a **Gold Perfy** award. Google used to give out these awards periodically for impressive performance engineering work, so it was a huge honor to have this project recognized.
 
